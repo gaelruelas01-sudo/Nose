@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Juego del pájaro</title>
+<style>
+  body {
+    margin: 0;
+    background: #55eaff;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const bird = {
+  x: 80,
+  y: canvas.height - 160,
+  w: 30,
+  h: 40,
+  vx: 0,
+  vy: 0,
+  speed: 4,
+  jumping: false,
+  lives: 5
+};
+
+const gravity = 0.6;
+const jumpForce = -12;
+
+const groundY = canvas.height - 100;
+
+const floatingIsland = {
+  x: 300,
+  y: groundY - 120,
+  w: 140,
+  h: 20
+};
+
+const cake = {
+  x: floatingIsland.x + 50,
+  y: floatingIsland.y - 30,
+  w: 25,
+  h: 25,
+  taken: false
+};
+
+let logAngle = 0;
+const log = {
+  x: 200,
+  y: groundY - 10,
+  size: 30
+};
+
+let message = "";
+let gameEnded = false;
+
+const keys = {};
+window.addEventListener("keydown", e => { keys[e.code] = true; });
+window.addEventListener("keyup", e => { keys[e.code] = false; });
+
+function resetBird() {
+  bird.x = 80;
+  bird.y = groundY - bird.h;
+  bird.vy = 0;
+  bird.jumping = false;
+}
+
+function update() {
+  if (gameEnded) return;
+
+  if (keys["KeyA"]) bird.x -= bird.speed;
+  if (keys["KeyD"]) bird.x += bird.speed;
+
+  if (keys["Space"] && !bird.jumping) {
+    bird.vy = jumpForce;
+    bird.jumping = true;
+  }
+
+  bird.vy += gravity;
+  bird.y += bird.vy;
+
+  if (bird.y + bird.h >= groundY && bird.x < floatingIsland.x) {
+    bird.y = groundY - bird.h;
+    bird.vy = 0;
+    bird.jumping = false;
+  }
+
+  if (
+    bird.x + bird.w > floatingIsland.x &&
+    bird.x < floatingIsland.x + floatingIsland.w &&
+    bird.y + bird.h >= floatingIsland.y &&
+    bird.y + bird.h <= floatingIsland.y + 20 &&
+    bird.vy >= 0
+  ) {
+    bird.y = floatingIsland.y - bird.h;
+    bird.vy = 0;
+    bird.jumping = false;
+  }
+
+  if (bird.y > canvas.height) {
+    bird.lives--;
+    resetBird();
+    if (bird.lives <= 0) {
+      message = "Game Over";
+      gameEnded = true;
+    }
+  }
+
+  if (
+    !cake.taken &&
+    bird.x < cake.x + cake.w &&
+    bird.x + bird.w > cake.x &&
+    bird.y < cake.y + cake.h &&
+    bird.y + bird.h > cake.y
+  ) {
+    cake.taken = true;
+    gameEnded = true;
+    message = Math.random() < 0.99 ? "¡Ganaste!" : "El pastel es una mentira";
+  }
+
+  const logHalf = log.size / 2;
+  if (
+    bird.x < log.x + logHalf &&
+    bird.x + bird.w > log.x - logHalf &&
+    bird.y < log.y + logHalf &&
+    bird.y + bird.h > log.y - logHalf
+  ) {
+    bird.lives--;
+    resetBird();
+    if (bird.lives <= 0) {
+      message = "Game Over";
+      gameEnded = true;
+    }
+  }
+
+  logAngle += 0.05;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = "#33cc33";
+  ctx.fillRect(0, groundY, floatingIsland.x, canvas.height);
+
+  ctx.fillRect(floatingIsland.x, floatingIsland.y, floatingIsland.w, floatingIsland.h);
+
+  if (!cake.taken) {
+    ctx.fillStyle = "#ff99cc";
+    ctx.fillRect(cake.x, cake.y, cake.w, cake.h);
+  }
+
+  ctx.save();
+  ctx.translate(log.x, log.y);
+  ctx.rotate(logAngle);
+  ctx.fillStyle = "#8b4513";
+  ctx.fillRect(-log.size/2, -log.size/2, log.size, log.size);
+  ctx.restore();
+
+  ctx.fillStyle = "#4a6cff";
+  ctx.fillRect(bird.x, bird.y, bird.w, bird.h);
+
+  ctx.fillStyle = "#000";
+  ctx.font = "20px Arial";
+  ctx.fillText("Vidas: " + bird.lives, 20, 30);
+
+  if (message) {
+    ctx.font = "40px Arial";
+    ctx.fillStyle = "black";
+    ctx.fillText(message, canvas.width / 2 - 180, canvas.height / 2);
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
